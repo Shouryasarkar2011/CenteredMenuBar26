@@ -12,21 +12,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Prepare Theos directories
-        run: |
-          mkdir -p theos/sdks theos/toolchain
-
-      - name: Install Theos & toolchain
-        uses: Randomblock1/theos-action@v1
+      - name: Setup Theos
+        uses: waruhachi/theos-action@v2.6.6
         with:
-          theos-dir: theos
-          theos-src: https://github.com/theos/theos
-          theos-sdks: https://github.com/theos/sdks
-          theos-sdks-branch: master
+          theos-src: "theos/theos"
+          theos-branch: "master"
+          sdks-src: "theos/sdks"
+          sdks-branch: "master"
 
       - name: Build rootless .deb
         env:
-          THEOS: ${{ github.workspace }}/theos
           THEOS_PACKAGE_SCHEME: rootless
         run: make package FINALPACKAGE=1
 
