@@ -20,22 +20,18 @@ jobs:
             make git curl clang lld llvm perl git-lfs \
             libssl-dev libplist-dev libusbmuxd-dev \
             libimobiledevice-dev zlib1g-dev
-
       - name: Set up Theos
         run: |
           export THEOS=$HOME/theos
           echo "THEOS=$THEOS" >> $GITHUB_ENV
           echo "$THEOS/bin" >> $GITHUB_PATH
-
           git clone --recursive --depth 1 https://github.com/theos/theos.git $THEOS
-
           # Install Linux cross-compilation toolchain
           if [ -x "$THEOS/bin/install-toolchain.sh" ]; then
             "$THEOS/bin/install-toolchain.sh"
           else
             git clone --depth 1 https://github.com/theos/toolchain.git $THEOS/toolchain || true
           fi
-
           #iOS SDKs (need Git LFS)
           git last install
           git clone --depth 1 https://github.com/theos/sdks.git $HOME/sdks-tmp
