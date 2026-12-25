@@ -21,7 +21,7 @@ jobs:
             libssl-dev libplist-dev libusbmuxd-dev \
             libimobiledevice-dev zlib1g-dev xz-utils
 
-      - name: Set up Theos
+      - name: Set up Theos & verify toolchain
         run: |
           set -e
           export THEOS=$HOME/theos
@@ -31,7 +31,14 @@ jobs:
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
 
           if [ -x "$THEOS/bin/install-toolchain.sh" ]; then
-            yes | "$THEOS/bin/install-toolchain.sh" || true
+            yes | "$THEOS/bin/install-toolchain.sh"
+          fi
+
+          # If install-toolchain.sh didn't populate linux/iphone, stop with a clear layout dump
+          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
+            echo "Missing $THEOS/toolchain/linux/iphone/bin/clang"
+            ls -la "$THEOS/toolchain" || true
+            exit 1
           fi
 
       - name: Set up iOS SDKs
