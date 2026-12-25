@@ -1,0 +1,43 @@
+name: Build CenteredMenuBar
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            make git curl clang perl \
+            libssl-dev libplist-dev libusbmuxd-dev libimobiledevice-dev zlib1g-dev
+
+      - name: Set up Theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+          git clone --depth 1 https://github.com/theos/sdks.git $HOME/sdks
+          mkdir -p $HOME/theos/sdks
+          SDK=$(ls -d $HOME/sdks/iPhoneOS15*.sdk 2>/dev/null | head -1)
+          if [ -z "$SDK" ]; then SDK=$(ls -d $HOME/sdks/iPhoneOS1*.sdk | sort -V | tail -1); fi
+          cp -r "$SDK" $HOME/theos/sdks/
+          echo "Using SDK: $SDK"
+
+      - name: Build .deb
+        run: make package
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CenteredMenuBar-deb
+          path: packages/*.deb
