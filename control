@@ -1,0 +1,9 @@
+Package: com.yourname.centeredmenubar
+Name: CenteredMenuBar
+Version: 0.0.1
+Architecture: iphoneos-arm64
+Description: Aesthetic iPadOS 26-style centered menu pill for SpringBoard.
+Maintainer: Your Name
+Author: Your Name
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 15.0)
