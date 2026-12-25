@@ -17,22 +17,33 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            make git curl clang perl \
-            libssl-dev libplist-dev libusbmuxd-dev libimobiledevice-dev zlib1g-dev
+            make git curl clang lld llvm perl git-lfs \
+            libssl-dev libplist-dev libusbmuxd-dev \
+            libimobiledevice-dev zlib1g-dev
 
       - name: Set up Theos
         run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-          echo "$HOME/theos/bin" >> $GITHUB_PATH
+          export THEOS=$HOME/theos
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          echo "$THEOS/bin" >> $GITHUB_PATH
 
-          git clone --depth 1 https://github.com/theos/sdks.git $HOME/sdks
-          mkdir -p $HOME/theos/sdks
-          SDK=$(ls -d $HOME/sdks/iPhoneOS15*.sdk 2>/dev/null | head -1)
-          if [ -z "$SDK" ]; then SDK=$(ls -d $HOME/sdks/iPhoneOS1*.sdk | sort -V | tail -1); fi
-          cp -r "$SDK" $HOME/theos/sdks/
-          echo "Using SDK: $SDK"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git $THEOS
 
+          # Install Linux cross-compilation toolchain
+          if [ -x "$THEOS/bin/install-toolchain.sh" ]; then
+            "$THEOS/bin/install-toolchain.sh"
+          else
+            git clone --depth 1 https://github.com/theos/toolchain.git $THEOS/toolchain || true
+          fi
+
+          #iOS SDKs (need Git LFS)
+          git last install
+          git clone --depth 1 https://github.com/theos/sdks.git $HOME/sdks-tmp
+          (cd $HOME/sdks-tmp && git lfs pull)
+          mkdir -p $THEOS/sdks
+          cp -r $HOME/sdks-tmp/iPhoneOS15*.sdk $THEOS/sdks/ 2>/dev/null || \
+          cp -r $HOME/sdks-tmp/iPhoneOS1*.sdk $THEOS/sdks/
+          
       - name: Build .deb
         run: make package
 
