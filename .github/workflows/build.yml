@@ -12,49 +12,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Install dependencies
-        run: |
-          set -e
-          sudo apt-get update
-          sudo apt-get install -y \
-            make git curl clang lld llvm perl git-lfs \
-            libssl-dev libplist-dev libusbmuxd-dev \
-            libimobiledevice-dev zlib1g-dev xz-utils
-
-      - name: Set up Theos & verify toolchain
-        run: |
-          set -e
-          export THEOS=$HOME/theos
-          echo "THEOS=$THEOS" >> $GITHUB_ENV
-          echo "$THEOS/bin" >> $GITHUB_PATH
-
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
-
-          if [ -x "$THEOS/bin/install-toolchain.sh" ]; then
-            yes | "$THEOS/bin/install-toolchain.sh"
-          fi
-
-          # If install-toolchain.sh didn't populate linux/iphone, stop with a clear layout dump
-          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
-            echo "Missing $THEOS/toolchain/linux/iphone/bin/clang"
-            ls -la "$THEOS/toolchain" || true
-            exit 1
-          fi
-
-      - name: Set up iOS SDKs
-        run: |
-          set -e
-          export THEOS=$HOME/theos
-          git lfs install
-          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/sdks-tmp"
-          git -C "$HOME/sdks-tmp" lfs pull
-
-          mkdir -p "$THEOS/sdks"
-          find "$HOME/sdks-tmp" -maxdepth 2 -name "iPhoneOS*.sdk" -exec cp -R {} "$THEOS/sdks/" \;
-          ls -la "$THEOS/sdks"
+      - name: Install Theos & toolchain
+        uses: Randomblock1/theos-action@v1
+        with:
+          theos-dir: theos
+          theos-src: https://github.com/theos/theos
+          theos-sdks: https://github.com/theos/sdks
+          theos-sdks-branch: master
 
       - name: Build rootless .deb
         env:
+          THEOS: ${{ github.workspace }}/theos
           THEOS_PACKAGE_SCHEME: rootless
         run: make package FINALPACKAGE=1
 
