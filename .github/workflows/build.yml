@@ -12,6 +12,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Prepare Theos directories
+        run: |
+          mkdir -p theos/sdks theos/toolchain
+
       - name: Install Theos & toolchain
         uses: Randomblock1/theos-action@v1
         with:
